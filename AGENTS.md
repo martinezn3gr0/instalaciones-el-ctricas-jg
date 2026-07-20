@@ -42,6 +42,21 @@ the local stub at `~/whatsapp-stub/stub.py` (listens on `:8091`, emulates
 `POST /message/sendText/{instance}`). This lets the full send path (persist → send →
 mark-sent/responded) complete without a real WhatsApp account.
 
+Evolution API notes (self-hosted):
+- The Evolution "API key" is **self-defined**, not obtained from a provider: it is
+  `AUTHENTICATION_API_KEY` (the script defaults to `giss_joge_20161109`). Each
+  instance also gets its own `hash` token on create. Run `scripts/start_evolution.sh`
+  with `sudo` (the script calls `docker` without sudo).
+- **Gotcha:** the shipped image pins an outdated WhatsApp-Web version, so the QR never
+  appears (`qrcode.count` stays 0 and Baileys reconnect-loops). Relaunch the
+  `evolution-api` container with `-e CONFIG_SESSION_PHONE_VERSION=<current>`, where the
+  current version comes from
+  `https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/src/Defaults/baileys-version.json`.
+- Linking WhatsApp = create instance (`POST /instance/create`), then scan a **live**
+  QR (from `GET /instance/connect/jg` or the Manager UI at `/manager`) with the phone;
+  static QR images expire in ~40s. The linked session persists in the
+  `evolution_pg_data` Docker volume across container restarts.
+
 ### Bot (`bot/`)
 
 Config precedence: `bot/.env` then repo-root `.env` (via `python-dotenv`, which does
